@@ -1,0 +1,19 @@
+Folder PATH listing
+Volume serial number is 3CFC-6611
+C:.
++---components
+�   +---chart
+�   +---Formation
++---configs
++---context
++---pages
+�   +---Departement
+�   +---Distribution
+�   +---Employe
+�   +---Epi
+�   +---Formations
+�   +---PersonnelHse
+�   +---users
++---static
+�   +---images
++---utils
