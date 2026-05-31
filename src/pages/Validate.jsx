@@ -30,7 +30,7 @@ const Validation = () => {
 
     try {
       const response = await axios.post(
-        'http://localhost:5000/api/validate-invitation-code',
+        `${process.env.REACT_APP_API_URL}/validate-invitation-code`,
         { code },
       );
 

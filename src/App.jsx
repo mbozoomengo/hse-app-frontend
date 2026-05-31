@@ -7,7 +7,10 @@ import {
   useNavigate,
 } from 'react-router-dom';
 import React, { useEffect } from 'react';
+import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
+
+const API_URL = process.env.REACT_APP_API_URL;
 import {
   styled,
   ThemeProvider,
@@ -443,76 +446,37 @@ function TokenExpiryHandler() {
 
   useEffect(() => {
     const token = localStorage.getItem('token');
-    if (!token) return; // pas connecté
+    if (!token) return;
+
+    const handleLogout = async () => {
+      try {
+        const currentToken = localStorage.getItem('token');
+        await axios.post(
+          `${API_URL}/logout`,
+          {},
+          { headers: { Authorization: `Bearer ${currentToken}` } },
+        );
+      } catch (err) {
+        console.error('Erreur logout :', err);
+      } finally {
+        localStorage.clear();
+        navigate('/login');
+      }
+    };
 
     try {
-      const { exp } = jwtDecode(token); // exp en secondes depuis epoch
-      const now = Date.now() / 1000; // en secondes
+      const { exp } = jwtDecode(token);
+      const now = Date.now() / 1000;
 
       if (exp <= now) {
-        // déjà expiré
-        const handleLogout = async () => {
-          try {
-            const token = localStorage.getItem('token');
-            await axios.post(
-              `${API_URL}/api/logout`,
-              {},
-              {
-                headers: { Authorization: `Bearer ${token}` },
-              },
-            );
-          } catch (err) {
-            console.error('Erreur logout :', err);
-          } finally {
-            localStorage.clear();
-            navigate('/login');
-          }
-        };
-        
+        handleLogout();
       } else {
-        // planifier la déconnexion
         const msUntilExpiry = (exp - now) * 1000;
-        setTimeout(() => {
-          const handleLogout = async () => {
-            try {
-              const token = localStorage.getItem('token');
-              await axios.post(
-                `${API_URL}/api/logout`,
-                {},
-                {
-                  headers: { Authorization: `Bearer ${token}` },
-                },
-              );
-            } catch (err) {
-              console.error('Erreur logout :', err);
-            } finally {
-              localStorage.clear();
-              navigate('/login');
-            }
-          };
-          
-        }, msUntilExpiry);
+        const timer = setTimeout(handleLogout, msUntilExpiry);
+        return () => clearTimeout(timer);
       }
     } catch {
-      // token malformé : nettoyer et rediriger
-      const handleLogout = async () => {
-        try {
-          const token = localStorage.getItem('token');
-          await axios.post(
-            `${API_URL}/api/logout`,
-            {},
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            },
-          );
-        } catch (err) {
-          console.error('Erreur logout :', err);
-        } finally {
-          localStorage.clear();
-          navigate('/login');
-        }
-      };
-      
+      handleLogout();
     }
   }, [navigate]);
 
